@@ -1,0 +1,12 @@
+[project]
+name = "commodity-to-eps"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["duckdb>=1.4","pandas>=2.2","numpy","pydantic>=2","PyYAML","scikit-learn","scipy"]
+[project.optional-dependencies]
+test = ["pytest"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"
+[tool.setuptools.packages.find]
+include = ["src*"]

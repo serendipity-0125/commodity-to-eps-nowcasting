@@ -1,0 +1,6 @@
+start: 2022Q1
+end: 2026Q3
+qp_lag_days: [0, 20]
+window: 8
+# Direction compares predicted and actual changes from the last known formal quarter.
+# Zero-history only: FY21 parent NP / modeled segments' reported annual gross profit.
