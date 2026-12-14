@@ -13,8 +13,8 @@ build/
 
 # Local Data & Databases (PIT warehouse & raw feeds stay local)
 data/raw/
-data/pit_warehouse.duckdb
-data/pit_warehouse.duckdb.wal
+*.duckdb
+*.duckdb.wal
 *.parquet
 *.csv
 !data/mapping/*.csv
