@@ -1,0 +1,20 @@
+# USD price x factor x latest available CNY/USD (USDCNH, fallback DEXCHUS)
+# Energy denominators stay physical (barrels, MMBtu), never treated as tonnes.
+daily:
+  HG: [USD/lb, 2204.622621848776, CNY/t]
+  GC: [USD/oz, 0.032150746568628, CNY/g]
+  SI: [USD/oz, 0.032150746568628, CNY/g]
+  PL: [USD/oz, 0.032150746568628, CNY/g]
+  PA: [USD/oz, 0.032150746568628, CNY/g]
+  CL: [USD/bbl, 1, CNY/bbl]
+  BZ: [USD/bbl, 1, CNY/bbl]
+  NG: [USD/MMBtu, 1, CNY/MMBtu]
+# No release timestamps. Store on first of M+2, after a full month embargo.
+monthly:
+  PALUMUSDM: [USD/mt, 1, CNY/t]
+  PCOPPUSDM: [USD/mt, 1, CNY/t]
+  PIORECRUSDM: [USD/mt, 1, CNY/t]
+  PNICKUSDM: [USD/mt, 1, CNY/t]
+  PZINCUSDM: [USD/mt, 1, CNY/t]
+  PLEADUSDM: [USD/mt, 1, CNY/t]
+  PTINUSDM: [USD/mt, 1, CNY/t]
