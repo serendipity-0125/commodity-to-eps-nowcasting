@@ -113,3 +113,42 @@ def estimate_gm(
     # Rank by estimated sales, including loss-making products.
     results.sort(key=lambda item: item[1], reverse=True)
     return sum(gm for gm, _ in results[: cfg.top_n if cfg.enable_byproduct else 1])
+
+
+def panel_gm(profiles, prices, history, asof, period, cfg):
+    """Vectorized form of the three templates for segment-implied quantities.
+    Use the most recent complete snapshot, never revive a superseded product.
+    """
+    rows = profiles[profiles.effective_date <= asof]
+    rows = rows[
+        rows.effective_date == rows.groupby("ts_code").effective_date.transform("max")
+    ].copy()
+    if rows.empty:
+        return pd.Series(dtype=float)
+    qtd = prices.loc[(prices.index >= period.start_time) & (prices.index < asof)].mean()
+    rows["price"] = rows.product_code.map(qtd)
+    ref = rows.reference
+    delta = rows.price - ref
+    if cfg.enable_hedge_drag:
+        h = history.groupby("ts_code").tail(8)
+        ratio = (
+            h.fv_change_pnl.abs() / h.operate_profit.abs().replace(0, float("nan"))
+        ).clip(0, 1)
+        proxy = rows.ts_code.map(ratio.groupby(h.ts_code).median())
+        delta *= 1 - rows.hedge_ratio.fillna(proxy.fillna(0)) * proxy.where(
+            rows.hedge_ratio.notna(), 1
+        ).fillna(1)
+    smelt = rows.template_type == "SMELTER_FEE"
+    if cfg.enable_smelter_split:
+        delta = delta.where(~smelt, delta * rows.self_sufficiency_ratio.fillna(0))
+    linked = rows.cost_linked_commodity.map(qtd) * rows.cost_beta
+    margin = ref.where(~smelt, 0) - rows.unit_cost_base + delta - linked.fillna(0)
+    qty = rows.annual_output_est * rows.equity_ratio.fillna(1) / 4
+    rows["gm"] = qty * margin
+    rows["sales"] = qty * ref
+    selected = (
+        rows.sort_values("sales", ascending=False)
+        .groupby("ts_code")
+        .head(cfg.top_n if cfg.enable_byproduct else 1)
+    )
+    return selected.groupby("ts_code").gm.sum(min_count=1)

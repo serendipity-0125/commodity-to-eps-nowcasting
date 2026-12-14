@@ -3,3 +3,5 @@ benchmark:
   601899.SH: 紫金矿业
   601600.SH: 中国铝业
   600362.SH: 江西铜业
+nonferrous: [有色金属]
+cyclicals: [有色金属, 煤炭, 钢铁, 基础化工]

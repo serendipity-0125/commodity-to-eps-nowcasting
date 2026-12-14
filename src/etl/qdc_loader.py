@@ -45,7 +45,7 @@ def income_sql(conn, path):
     return f"""select {projection} from '{path}' where nullif(trim({ann}::varchar),'') is not null"""
 
 
-def market(c, root):
+def market(c, root, benchmark=False):
     c.execute(f"""
     insert into trade_calendar select cal_date,is_open,pretrade_date,nexttrade_date
     from '{root}/trade_calendar/full/all.parquet' where exchange='SSE';
@@ -53,6 +53,7 @@ def market(c, root):
     with quotes as (
       select cast(to_timestamp(ts / 1000) at time zone 'Asia/Shanghai' as date) trade_date,
       ts_code,symbol,close,amount from '{root}/cn_daily_full/full/*.parquet' join universe using(symbol)
+      where ts>=1609430400000 or {benchmark}
     ), halts as (
       select distinct trade_date,ts_code,symbol
       from '{root}/cn_suspend/full/all.parquet' join universe using(ts_code)
@@ -118,7 +119,7 @@ def financials(c, root):
         max(nullif(hi,'')::double*1e4) filter(parent_metric)
       from forecasts group by 1,2,3
     )
-    select r.ts_code,end_date,ann_date,kind,t.trade_date,r.* exclude(ts_code,end_date,ann_date,kind)
+    select distinct r.ts_code,end_date,ann_date,kind,t.trade_date,r.* exclude(ts_code,end_date,ann_date,kind)
     from reports r asof left join (select trade_date from trade_calendar where is_open) t
     on r.ann_date<t.trade_date where ann_date is not null;
     insert into consensus_raw_pit
@@ -152,6 +153,9 @@ def commodities(c, root):
       union all
       select last_day(ref_date),(ref_date+interval 2 month)::date,series_id,value,'imai_macro'
       from macro where series_id!='DEXCHUS'
+      union all
+      select last_day(month),(date_trunc('month',month)+interval 2 month)::date,'COAL_AU',price,'cmo_commodity'
+      from '{root}/cmo_commodity/prices/full/*.parquet' where commodity='Coal, Australian'
     )
     select available,code,price*factor*fx.fx,null,freq,provider||'/'||origin
     from quotes join units using(code) asof join fx on dt>=fx.d
@@ -160,47 +164,26 @@ def commodities(c, root):
 
 
 def profiles(c, root):
-    # FY21 sales as run rate; Zijin costs = disclosed unit costs x sales.
-    # Later years: segment sales / annual CNY price = price-equivalent units,
-    # not physical output. Preserve Jiangxi FY21 own-mine tonnage as a proxy.
-    # Smelter base is signed net processing cost (negative segment GM/unit).
-    # No invented TC, hedge, equity or alumina quotes. Use consolidated figures.
-    c.execute(f"""
-    insert into company_profile_pit
-    with seed as (from read_csv_auto('{SEED}')),
-    matched as (
-      select u.ts_code,report_date::date end_date,operating_revenue,operating_cost,
-      case when u.num='601600' and main_business_composition in ('原铝','原铝板块') then 'PALUMUSDM'
-           when u.num='600362' and main_business_composition='阴极铜' then 'HG'
-           when u.num='601899' and main_business_composition in ('矿山产金','矿山产金锭','矿山产金精矿') then 'GC'
-           when u.num='601899' and main_business_composition in
-            ('矿山产铜精矿','矿山产电积铜','矿山产电解铜','其中:铜精矿(不含卡莫阿)','其中:电积铜','其中:电解铜') then 'HG'
-      end product_code
-      from '{root}/cn_revenue_segment/full/*.parquet' s join universe u on s.symbol=u.num
-      where category_type='按产品分类' and month(report_date::date)=12
-    ), segments as (
-      select ts_code,end_date,product_code,sum(operating_revenue) rev,sum(operating_cost) as cost
-      from matched where product_code is not null group by 1,2,3
-      having count(operating_cost)=count(*) and count(operating_revenue)=count(*)
-    ), versions as (
-      select ts_code,ann_date,end_date,product_code,template_type,sales_units,revenue_cny rev,cost_cny as cost,own_tonnes from seed
-      union all
-      select m.ts_code,f.ann_date,m.end_date,m.product_code,s.template_type,null,rev,cost,s.own_tonnes
-      from segments m join seed s using(ts_code,product_code)
-      join fin_quarterly_pit f on f.ts_code=m.ts_code and f.end_date=m.end_date and f.report_type='FORMAL'
-    ), sized as (
-      select v.*,coalesce(sales_units,rev/(select avg(close_price) from commodity_daily
-        where commodity_code=v.product_code and year(trade_date)=year(v.end_date) and trade_date<v.ann_date)) qty
-      from versions v
+    from src.etl.profile_builder import build_profiles_pit
+
+    build_profiles_pit(c, root, BASE / "config/product_rules.yaml", SEED)
+
+
+def verify_units(c, root):
+    rows, ratio = (
+        c.execute(f"""select count(*),median(circulating_market_cap/(close*circulating_shares))
+        from '{root}/cn_valuation_1d/full/*.parquet' where close*circulating_shares>0""").fetchone()
     )
-    select ts_code,t.trade_date,product_code,ann_date,end_date,template_type,qty,
-      own_tonnes/qty,case when template_type='SMELTER_FEE' then (cost-rev)/qty else cost/qty end,
-      null,null,null,null
-    from sized asof join (select trade_date from trade_calendar where is_open) t on ann_date<t.trade_date
-    """)
+    print(f"float_mv: {rows} observations, median cap/(close*shares)={ratio}")
+    if not ratio or abs(ratio - 1) > 1e-4:
+        raise ValueError("blocked: unexpected circulating_market_cap unit")
+    units = c.execute(f"""select distinct unit from '{root}/cmo_commodity/prices/full/*.parquet'
+        where commodity='Coal, Australian'""").fetchall()
+    if not units or any(u.strip("()") != "$/mt" for (u,) in units):
+        raise ValueError(f"blocked: {units}")
 
 
-def build(db_path):
+def build(db_path, universe="benchmark"):
     settings = config("universe")
     root = Path(settings["root"])
     with init_warehouse(db_path) as c:
@@ -208,7 +191,21 @@ def build(db_path):
         c.execute(
             "create temp table universe(ts_code varchar,symbol varchar,num varchar)"
         )
-        for raw in settings["benchmark"]:
+        verify_units(c, root)
+        codes = (
+            settings["benchmark"]
+            if universe == "benchmark"
+            else [
+                r[0]
+                for r in c.execute(
+                    f"""select distinct ts_code from '{root}/cn_sw_index/index_member_history/full/*.parquet'
+          where l1_name in (select unnest(?))""",
+                    [settings[universe]],
+                ).fetchall()
+            ]
+        )
+        print(universe, len(codes), "distinct issuers")
+        for raw in codes:
             code = normalize_ts_code(raw)
             suffix = {"SH": "XSHG", "SZ": "XSHE", "BJ": "XBSE"}[code[-2:]]
             c.execute(
@@ -225,18 +222,28 @@ def build(db_path):
         ]
         for table in tables:
             c.execute(f"delete from {table}")
-        for step in [market, financials, commodities, profiles]:
+        market(c, root, universe == "benchmark")
+        for step in [financials, commodities, profiles]:
             step(c, root)
         for table in tables:
             n = c.table(table).count("*").fetchone()[0]
             if not n:
                 raise ValueError(table)
             print(table, n)
+        print(
+            "profile issuers",
+            c.sql("select count(distinct ts_code) from company_profile_pit").fetchone()[
+                0
+            ],
+        )
         c.execute("commit")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--benchmark", action="store_true", required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--benchmark", action="store_true")
+    group.add_argument("--universe", choices=["benchmark", "nonferrous", "cyclicals"])
     parser.add_argument("--db-path", required=True)
-    build(parser.parse_args().db_path)
+    args = parser.parse_args()
+    build(args.db_path, args.universe or "benchmark")

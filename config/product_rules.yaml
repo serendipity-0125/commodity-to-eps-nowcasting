@@ -1,0 +1,23 @@
+exclude_patterns: '贸易|其他|其它|租赁|物流|投资|金融|废料|运输|服务|抵销|抵消|仓储|房地产|补充|合计'
+# First match wins. CL/NG proxy product cycles, not observed chemical selling prices.
+commodity_rules:
+  HG: '铜'
+  PL: '铂'
+  PA: '钯'
+  SI: '白银|银锭|银精矿|产银|^银$'
+  GC: '黄金|金精矿|金锭|产金|冶炼加工金|^金$|金矿|标准金'
+  PALUMUSDM: '铝'
+  PZINCUSDM: '锌'
+  PLEADUSDM: '铅'
+  PNICKUSDM: '镍'
+  PTINUSDM: '锡'
+  PIORECRUSDM: '铁矿|铁精|钢|螺纹|热轧|冷轧|生铁|板材|线材'
+  NG: '天然气|尿素|合成氨|氮肥'
+  CL: '原油|化工|石化|烯烃|纯碱|化纤|甲醇|聚酯|树脂|橡胶|塑料|聚乙烯|聚丙烯|涤纶|化学|油品|烧碱|氯碱|聚氨酯|苯|乙烯|锦纶|氨纶'
+  COAL_AU: '煤|焦炭'
+template_rules:
+  miner: '矿|精矿|原煤|采选'
+  spread: '原铝|电解铝|铝锭|钢材|螺纹|热轧|冷轧|化工|烯烃|聚酯|纯碱|甲醇|尿素'
+  smelter: '阴极铜|冶炼|加工|铝箔|铝板带|铜杆|铜管|线材'
+  high: 0.15
+  low: 0.10

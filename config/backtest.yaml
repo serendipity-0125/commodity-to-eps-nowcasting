@@ -4,3 +4,11 @@ qp_lag_days: [0, 20]
 window: 8
 # Direction compares predicted and actual changes from the last known formal quarter.
 # Zero-history only: FY21 parent NP / modeled segments' reported annual gross profit.
+phase3:
+  start: '2022-07'
+  split: '2024-07'
+  end: '2026-11'
+  costs: [15, 30, 50] # bps per traded notional
+  min_amount: 30000000
+  # IS-only RidgeCV, freeze selected per-issuer alpha when entering OOS.
+  alphas: [0.1, 1, 10, 100]
