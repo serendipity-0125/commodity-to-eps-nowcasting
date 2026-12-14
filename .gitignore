@@ -29,3 +29,4 @@ data/pit_warehouse.duckdb.wal
 # Codex / Orchestration temporary briefs & worktrees
 .worktrees/
 .codex_briefs/
+codex-castor/
