@@ -8,7 +8,7 @@
   - [x] 初始化本地 Git 仓库（`main` 分支）、`.gitignore` 与 `PROGRESS.md`
   - [x] 盘点 `/Users/houjinwei/Desktop/量化/量化数据/QDCData`（84 个本地 Parquet 数据集，更新至 2026-12-14），锁定三套代码规范、`report_rc.np` 万元口径、`income` YTD 累计口径、`preann` 指标过滤与 `income_delisted/2022.parquet` 中文列名适配规则
   - [x] 基于 Python 3.10.6 创建独立 `.venv` 并安装全套依赖（`duckdb`, `pandas`, `pyarrow`, `pydantic`, `pyyaml`, `pytest`, `statsmodels`, `scikit-learn`）
-  - [ ] 关联远程 GitHub 仓库（待本机终端执行 `gh repo create` 或 `git remote add`）
+  - [x] 关联远程 GitHub 仓库并完成首次推送（`serendipity-0125/commodity-to-eps-nowcasting`，`main -> origin/main`）
 - [x] **Phase 1 + Phase 2 今晚 MVP：数据底座、PIT 防前视与 3 只标杆股垂直切片**（已独立审计通过并合并进 `main`，commit `3f93efb`）
   - [x] 初始化目录骨架、`pyproject.toml` 与 `config/*.yaml`
   - [x] 搭建 DuckDB 6 表 PIT 仓库 Schema 与本地 `QDCData` ETL（含 2022 退市利润表中文列名适配）
