@@ -1,0 +1,31 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local Data & Databases (PIT warehouse & raw feeds stay local)
+data/raw/
+data/pit_warehouse.duckdb
+data/pit_warehouse.duckdb.wal
+*.parquet
+*.csv
+!data/mapping/*.csv
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.local
+
+# Codex / Orchestration temporary briefs & worktrees
+.worktrees/
+.codex_briefs/
