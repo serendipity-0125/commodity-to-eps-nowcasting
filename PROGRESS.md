@@ -19,9 +19,10 @@
     - 紫金矿业（`601899.SH`）：QP 0d Rank Corr `0.879` / MAPE `16.90%`；QP 20d Rank Corr `0.902` / 方向胜率 `66.67%`
     - 江西铜业（`600362.SH`）：QP 20d 显著优于 QP 0d（MAPE `14.31% → 11.63%`，方向胜率 `55.56% → 66.67%`，Rank Corr `0.268 → 0.382`）
     - 中国铝业（`601600.SH`）：方向胜率 `72.22%`（QP 0d），但 MAPE 偏高（`47%–48%`），审计确认主因是 `PALUMUSDM` 为月频且延迟至 M+2，且尚未接入国内日频铝价、氧化铝与电价成本序列
-- [ ] **Phase 3：扩池（申万有色 205 → 全上游周期 950）与双轨回测**
-  - [ ] 将 `qdc_loader.py` 中硬编码的 3 股产品映射重构为配置/LLM 自动化映射管线，接入国内日频铝/氧化铝/锂/煤/钢/化工价差数据（修复中国铝业成本侧盲区）
-  - [ ] 实现 `implied_sue.py`、`event_study_pead.py`、`cross_sectional.py` 及 4 组消融实验 + `MIDAS-Ridge` 对照组
+- [/] **Phase 3：扩池（申万有色 205 → 全上游周期 950）与双轨回测**（已核验数据基线、切出 `feat/phase3-sue-backtest` 隔离分支并交付任务书 `.codex_briefs/phase3_brief.md`）
+  - [ ] 将 `qdc_loader.py` 硬编码 3 股映射重构为 `config/product_rules.yaml` + `profile_builder.py` 自动映射（过滤贸易营收、按毛利率自动分离矿产/冶炼），接入 `COAL_AU` 煤炭价格并预留国内日频期货接口
+  - [ ] 实现 `implied_sue.py`（含 PIT 年度研报转隐含单季一致预期与 `Unpriced_Nowcast_Gap`）、`midas_baseline.py`（纯统计混频对照组）
+  - [ ] 实现双轨回测（`event_study_pead.py` 有色财报季事件驱动 + `cross_sectional.py` 全上游周期大样本横截面 IS/OOS 回测）与 5 组消融实验 `ablation.py`
 - [ ] **Phase 4：分状态归因与机构级 PDF 报告**
   - [ ] 牛市/震荡/熊市三阶段归因与 3 个典型个股深度复盘
   - [ ] 生成 8–10 页研究报告并整理 GitHub README
