@@ -18,3 +18,4 @@ monthly:
   PZINCUSDM: [USD/mt, 1, CNY/t]
   PLEADUSDM: [USD/mt, 1, CNY/t]
   PTINUSDM: [USD/mt, 1, CNY/t]
+  COAL_AU: [USD/mt, 1, CNY/t]
